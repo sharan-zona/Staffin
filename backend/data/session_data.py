@@ -1,5 +1,5 @@
 from data.db_connection import get_db_connection
-
+from psycopg2.extras import RealDictCursor
 
 def create_session(
     table_name,
@@ -81,11 +81,11 @@ def get_session_by_token(token_hash):
     connection = get_db_connection()
 
     try:
-        with connection.cursor() as cursor:
+        with connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(
                 """
                 SELECT session_id, admin_id, employee_id,
-                       last_activity_at, is_active
+                       last_activity_at, expires_at, is_active
                 FROM login_sessions
                 WHERE session_token_hash = %s
                   AND is_active = TRUE

@@ -1,14 +1,12 @@
-from flask import Flask
-from flask_cors import CORS
 
-from endpoint.home import home_bp
+from flask import Blueprint
 
-app = Flask(__name__)
-
-CORS(app)
-
-app.register_blueprint(home_bp)
+home_bp = Blueprint("home", __name__)
 
 
-if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+@home_bp.route("/", methods=["GET"])
+def home():
+    return {
+        "message": "Staffin Backend is running!",
+        "status": "success"
+    }

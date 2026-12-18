@@ -2,6 +2,7 @@ import secrets
 import hashlib
 from data.session_data import end_session
 from data.session_data import create_session
+from data.session_data import get_session_by_token, update_session_activity
 
 
 def generate_session_token():
@@ -54,4 +55,28 @@ def logout_user(token):
     return {
         "success": True,
         "message": "Logout successful"
+    }
+def validate_session(token):
+    token_hash = hash_session_token(token)
+
+    session = get_session_by_token(token_hash)
+
+    if session is None:
+        return None
+
+    timeout_hours = 2 if session["admin_id"] is not None else 5
+
+    if session["expires_at"] <= datetime.now(timezone.utc):
+        end_session(token_hash)
+        return None
+
+    update_session_activity(
+        session["session_id"],
+        timeout_hours
+    )
+
+    return {
+        "session_id": session["session_id"],
+        "admin_id": session["admin_id"],
+        "employee_id": session["employee_id"]
     }

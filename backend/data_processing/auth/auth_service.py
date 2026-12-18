@@ -1,3 +1,4 @@
+
 from datetime import datetime, timedelta, timezone
 
 from data.auth_data import (
@@ -8,18 +9,18 @@ from data.auth_data import (
 )
 
 from data_processing.auth.password_service import verify_password
+from data_processing.auth.session_service import start_user_session
+
+
 def is_account_locked(user):
     locked_until = user["locked_until"]
 
     if locked_until is None:
         return False
 
-    now = datetime.now(timezone.utc)
+    return locked_until > datetime.now(timezone.utc)
 
-    if locked_until > now:
-        return True
 
-    return False
 def calculate_failed_login(attempts):
     attempts += 1
 
@@ -27,17 +28,28 @@ def calculate_failed_login(attempts):
         return 0, datetime.now(timezone.utc) + timedelta(minutes=30)
 
     return attempts, None
+
+
 def admin_login(identifier, admin_id, password):
     user = get_admin_by_login(identifier, admin_id)
 
     if user is None:
-        return {"success": False, "message": "Invalid login details"}
+        return {
+            "success": False,
+            "message": "Invalid login details"
+        }
 
     if not user["is_active"]:
-        return {"success": False, "message": "Account is inactive"}
+        return {
+            "success": False,
+            "message": "Account is inactive"
+        }
 
     if is_account_locked(user):
-        return {"success": False, "message": "Account temporarily locked"}
+        return {
+            "success": False,
+            "message": "Account temporarily locked"
+        }
 
     if not verify_password(password, user["password_hash"]):
         attempts, locked_until = calculate_failed_login(
@@ -64,9 +76,20 @@ def admin_login(identifier, admin_id, password):
 
     reset_login_security("admins", user["admin_id"])
 
+    session_result = start_user_session(
+        "admin",
+        user["admin_id"],
+        "Browser",
+        None
+    )
+
+    if not session_result["success"]:
+        return session_result
+
     return {
         "success": True,
         "message": "Admin login successful",
+        "session_token": session_result["session_token"],
         "user": {
             "admin_id": user["admin_id"],
             "admin_name": user["admin_name"],
@@ -74,17 +97,28 @@ def admin_login(identifier, admin_id, password):
             "role": user["role"]
         }
     }
+
+
 def employee_login(identifier, employee_code, password):
     user = get_employee_by_login(identifier, employee_code)
 
     if user is None:
-        return {"success": False, "message": "Invalid login details"}
+        return {
+            "success": False,
+            "message": "Invalid login details"
+        }
 
     if not user["is_active"]:
-        return {"success": False, "message": "Account is inactive"}
+        return {
+            "success": False,
+            "message": "Account is inactive"
+        }
 
     if is_account_locked(user):
-        return {"success": False, "message": "Account temporarily locked"}
+        return {
+            "success": False,
+            "message": "Account temporarily locked"
+        }
 
     if not verify_password(password, user["password_hash"]):
         attempts, locked_until = calculate_failed_login(
@@ -111,9 +145,20 @@ def employee_login(identifier, employee_code, password):
 
     reset_login_security("employees", user["employee_id"])
 
+    session_result = start_user_session(
+        "employee",
+        user["employee_id"],
+        "Browser",
+        None
+    )
+
+    if not session_result["success"]:
+        return session_result
+
     return {
         "success": True,
         "message": "Employee login successful",
+        "session_token": session_result["session_token"],
         "user": {
             "employee_id": user["employee_id"],
             "employee_code": user["employee_code"],
