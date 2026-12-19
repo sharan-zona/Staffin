@@ -44,3 +44,42 @@ def authorize_admin(token):
         "success": True,
         "admin_id": admin["admin_id"]
     }
+def authorize_super_admin(token):
+    if not token:
+        return {
+            "success": False,
+            "message": "Authentication token is missing."
+        }
+
+    session = validate_session(token)
+
+    if session is None:
+        return {
+            "success": False,
+            "message": "Invalid or expired session."
+        }
+
+    if session["admin_id"] is None:
+        return {
+            "success": False,
+            "message": "Super Admin access required."
+        }
+
+    admin = get_admin_by_id(session["admin_id"])
+
+    if admin is None or not admin["is_active"]:
+        return {
+            "success": False,
+            "message": "Admin account is inactive or unavailable."
+        }
+
+    if admin["role"] != "super_admin":
+        return {
+            "success": False,
+            "message": "Only the Super Admin can manage Admin accounts."
+        }
+
+    return {
+        "success": True,
+        "admin_id": admin["admin_id"]
+    }
