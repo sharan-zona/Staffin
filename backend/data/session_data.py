@@ -89,6 +89,7 @@ def get_session_by_token(token_hash):
                 FROM login_sessions
                 WHERE session_token_hash = %s
                   AND is_active = TRUE
+                  AND expires_at > CURRENT_TIMESTAMP
                 """,
                 (token_hash,)
             )

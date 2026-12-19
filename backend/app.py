@@ -3,6 +3,7 @@ from flask_cors import CORS
 
 from endpoint.home import home_bp
 from endpoint.auth import auth_bp
+from endpoint.employee import employee_bp
 
 app = Flask(__name__)
 

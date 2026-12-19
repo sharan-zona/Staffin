@@ -6,9 +6,15 @@ from data_processing.auth.auth_service import (
     employee_login
 )
 
+from data_processing.auth.session_service import (
+    validate_session,
+    logout_user
+)
+
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
+# LOGIN
 @auth_bp.route("/login", methods=["POST"])
 def login():
 
@@ -32,17 +38,17 @@ def login():
 
     if role == "admin":
 
-        admin_id = data.get("admin_id")
+        admin_id = str(data.get("admin_id", ""))
 
-        if not admin_id:
+        if not admin_id.isdigit():
             return jsonify({
                 "success": False,
-                "message": "Admin ID is required"
+                "message": "Admin ID must be numeric"
             }), 400
 
         result = admin_login(
             identifier,
-            admin_id,
+            int(admin_id),
             password
         )
 
@@ -70,7 +76,57 @@ def login():
 
     status_code = 200 if result["success"] else 401
 
-    if not result["success"] and result["message"] == "Maximum two active devices allowed.":
+    if result.get("message") == "Maximum two active devices allowed.":
         status_code = 403
 
     return jsonify(result), status_code
+
+
+# SESSION VALIDATION
+@auth_bp.route("/validate", methods=["GET"])
+def check_session():
+
+    token = request.headers.get("Authorization")
+
+    if not token:
+        return jsonify({
+            "success": False,
+            "message": "Session token is missing"
+        }), 401
+
+    if token.startswith("Bearer "):
+        token = token[7:]
+
+    session = validate_session(token)
+
+    if session is None:
+        return jsonify({
+            "success": False,
+            "message": "Session expired or invalid"
+        }), 401
+
+    return jsonify({
+        "success": True,
+        "message": "Session is valid",
+        "session": session
+    }), 200
+
+
+# LOGOUT
+@auth_bp.route("/logout", methods=["POST"])
+def logout():
+
+    token = request.headers.get("Authorization")
+
+    if not token:
+        return jsonify({
+            "success": False,
+            "message": "Session token is missing"
+        }), 401
+
+    if token.startswith("Bearer "):
+        token = token[7:]
+
+    result = logout_user(token)
+
+    return jsonify(result), 200

@@ -3,7 +3,7 @@ import hashlib
 from data.session_data import end_session
 from data.session_data import create_session
 from data.session_data import get_session_by_token, update_session_activity
-
+from datetime import datetime, timezone
 
 def generate_session_token():
     return secrets.token_urlsafe(32)

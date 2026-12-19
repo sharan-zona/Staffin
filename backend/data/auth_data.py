@@ -102,3 +102,22 @@ def reset_login_security(table_name, user_id):
 
     finally:
         connection.close()
+def get_admin_by_id(admin_id):
+    connection = get_db_connection()
+
+    try:
+        with connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                """
+                SELECT admin_id, admin_name, username,
+                       email, role, is_active
+                FROM admins
+                WHERE admin_id = %s
+                """,
+                (admin_id,)
+            )
+
+            return cursor.fetchone()
+
+    finally:
+        connection.close()
