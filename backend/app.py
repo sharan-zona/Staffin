@@ -8,6 +8,7 @@ from endpoint.home import home_bp
 from endpoint.auth import auth_bp
 from endpoint.employee import employee_bp
 from endpoint.admin import admin_bp
+from endpoint.leave import leave_bp
 
 app = Flask(__name__)
 
@@ -30,6 +31,7 @@ app.register_blueprint(home_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(employee_bp)
 app.register_blueprint(admin_bp)
+app.register_blueprint(leave_bp)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,11 @@
-from flask import Blueprint, request, jsonify, current_app
+
+from flask import (
+    Blueprint,
+    request,
+    jsonify,
+    current_app,
+    send_from_directory
+)
 from data_processing.auth.authorization_service import authorize_admin
 
 from data_processing.employee.employee_service import (
@@ -19,16 +26,21 @@ employee_bp = Blueprint(
 )
 
 
-# CREATE EMPLOYEE
-@employee_bp.route("/", methods=["POST"])
-def create_employee():
-
+# COMMON ADMIN AUTHORIZATION
+def verify_admin():
     token = request.headers.get("Authorization", "")
 
     if token.startswith("Bearer "):
         token = token[7:]
 
-    authorization = authorize_admin(token)
+    return authorize_admin(token)
+
+
+# CREATE EMPLOYEE
+@employee_bp.route("/", methods=["POST"])
+def create_employee():
+
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -63,12 +75,7 @@ def create_employee():
 @employee_bp.route("/", methods=["GET"])
 def get_employees():
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -87,12 +94,7 @@ def get_employees():
 @employee_bp.route("/search", methods=["GET"])
 def search_employee_route():
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -113,12 +115,7 @@ def search_employee_route():
 @employee_bp.route("/<int:employee_id>", methods=["GET"])
 def get_employee_route(employee_id):
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -137,12 +134,7 @@ def get_employee_route(employee_id):
 @employee_bp.route("/<int:employee_id>", methods=["PUT"])
 def update_employee_details(employee_id):
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -169,12 +161,7 @@ def update_employee_details(employee_id):
 @employee_bp.route("/<int:employee_id>", methods=["DELETE"])
 def deactivate_employee_route(employee_id):
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -193,12 +180,7 @@ def deactivate_employee_route(employee_id):
 @employee_bp.route("/<int:employee_id>/reactivate", methods=["PUT"])
 def reactivate_employee_route(employee_id):
 
-    token = request.headers.get("Authorization", "")
-
-    if token.startswith("Bearer "):
-        token = token[7:]
-
-    authorization = authorize_admin(token)
+    authorization = verify_admin()
 
     if not authorization["success"]:
         status_code = (
@@ -211,3 +193,72 @@ def reactivate_employee_route(employee_id):
     result = reactivate_employee_account(employee_id)
 
     return jsonify(result), 200 if result["success"] else 404
+
+
+# UPLOAD EMPLOYEE PROFILE PICTURE
+@employee_bp.route(
+    "/<int:employee_id>/profile-picture",
+    methods=["POST"]
+)
+def upload_employee_profile_picture(employee_id):
+
+    authorization = verify_admin()
+
+    if not authorization["success"]:
+        status_code = (
+            401 if "token" in authorization["message"].lower()
+            or "session" in authorization["message"].lower()
+            else 403
+        )
+        return jsonify(authorization), status_code
+
+    profile_picture = request.files.get("profile_picture")
+
+    result = update_employee_profile(
+        employee_id,
+        profile_picture,
+        current_app.config["UPLOAD_FOLDER"]
+    )
+
+    if not result["success"]:
+        status_code = (
+            404 if "not found" in result["message"].lower()
+            else 400
+        )
+        return jsonify(result), status_code
+
+    return jsonify(result), 200
+ # GET EMPLOYEE PROFILE PICTURE
+@employee_bp.route(
+    "/<int:employee_id>/profile-picture",
+    methods=["GET"]
+)
+def get_employee_profile_picture(employee_id):
+
+    authorization = verify_admin()
+
+    if not authorization["success"]:
+        status_code = (
+            401 if "token" in authorization["message"].lower()
+            or "session" in authorization["message"].lower()
+            else 403
+        )
+        return jsonify(authorization), status_code
+
+    result = fetch_employee_by_id(employee_id)
+
+    if not result["success"]:
+        return jsonify(result), 404
+
+    profile_picture = result["employee"].get("profile_picture")
+
+    if not profile_picture:
+        return jsonify({
+            "success": False,
+            "message": "Profile picture not found."
+        }), 404
+
+    return send_from_directory(
+        current_app.config["UPLOAD_FOLDER"],
+        profile_picture
+    )

@@ -1,4 +1,4 @@
-
+from data.employee_data import get_employee_by_id
 from data_processing.auth.session_service import validate_session
 from data.auth_data import get_admin_by_id
 
@@ -82,4 +82,37 @@ def authorize_super_admin(token):
     return {
         "success": True,
         "admin_id": admin["admin_id"]
+    }
+def authorize_employee(token):
+    if not token:
+        return {
+            "success": False,
+            "message": "Authentication token is missing."
+        }
+
+    session = validate_session(token)
+
+    if session is None:
+        return {
+            "success": False,
+            "message": "Invalid or expired session."
+        }
+
+    if session["employee_id"] is None:
+        return {
+            "success": False,
+            "message": "Employee access required."
+        }
+
+    employee = get_employee_by_id(session["employee_id"])
+
+    if employee is None or not employee["is_active"]:
+        return {
+            "success": False,
+            "message": "Employee account is inactive or unavailable."
+        }
+
+    return {
+        "success": True,
+        "employee_id": employee["employee_id"]
     }

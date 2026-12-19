@@ -9,7 +9,8 @@ from data.employee_data import (
     deactivate_employee,
     reactivate_employee,
     get_employee_by_id,
-    search_employees
+    search_employees,
+    update_employee_profile_picture
 )
 
 from data_processing.auth.password_service import hash_password
