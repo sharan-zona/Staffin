@@ -1,3 +1,6 @@
+
+import os
+
 from flask import Flask
 from flask_cors import CORS
 
@@ -9,6 +12,18 @@ from endpoint.admin import admin_bp
 app = Flask(__name__)
 
 CORS(app)
+
+# Profile picture upload configuration
+UPLOAD_FOLDER = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "uploads",
+    "profile_pictures"
+)
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 # Register API endpoints
 app.register_blueprint(home_bp)
