@@ -1,8 +1,8 @@
 import './App.css'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-
+import LeaveManagement from './views/admin/LeaveManagement'
 import { AuthProvider } from './models/shared/AuthContext'
-
+import EmployeeManagement from './views/admin/EmployeeManagement'
 import Login from './views/shared/Login'
 import ProtectedRoute from './views/shared/ProtectedRoute'
 import AdminDashboard from './views/admin/AdminDashboard'
@@ -15,13 +15,17 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Login />} />
-
-          <Route element={<ProtectedRoute allowedRole="admin" />}>
-            <Route
-              path="/admin/dashboard"
-              element={<AdminDashboard />}
-            />
-          </Route>
+<Route element={<ProtectedRoute allowedRole="admin" />}>
+  <Route
+    path="/admin/dashboard"
+    element={<AdminDashboard />}
+  />
+  <Route
+    path="/admin/employees"
+    element={<EmployeeManagement />}
+  />
+  <Route path="/admin/leaves" element={<LeaveManagement />} />
+</Route>
 
          <Route element={<ProtectedRoute allowedRole="employee" />}>
   <Route
